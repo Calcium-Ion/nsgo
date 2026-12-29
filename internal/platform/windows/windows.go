@@ -961,7 +961,7 @@ func startRun(app engine.App, opts Options) (w *window, end func()) {
 	}
 	var args launch
 	if opts.test == nil {
-		l, err := engine.Launched(opts.LaunchFiles, opts.LaunchData)
+		l, err := engine.Launched(opts.LaunchFiles, opts.LaunchData, opts.LaunchedAtLogin)
 		if err != nil {
 			end()
 			engine.FailLaunch(err)

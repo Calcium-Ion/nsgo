@@ -144,7 +144,8 @@ func MainWindow(cx *core.Scope) *Window { return cx.MainWindow() }
 
 // OnReopen runs fn when the user opens the app again while it runs: by
 // clicking it in the Dock or launching it a second time. Without a
-// handler the main window shows and takes the focus.
+// handler the main window shows and takes the focus. A login item with
+// nothing to open leaves the running app alone.
 func OnReopen(cx *core.Scope, fn func()) { cx.OnReopen(fn) }
 
 // OnQuitRequest runs fn when the user chooses Quit, when closing a window would end the desktop app (after OnClosing), when the system ends the session, or when NSGo's Windows setup or uninstaller closes the app. Handlers run newest first and may cancel or defer a user quit. Check QuitRequest.Forced before asking the user for a decision. core.Scope.Quit and Restart quit without asking.

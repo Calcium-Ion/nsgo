@@ -611,7 +611,7 @@ func ResolveUpdates(c updates.Config, decide func(driver.UpdateOrigin) driver.Up
 // Run opens a window showing app and runs GTK's main loop. Call it from
 // main; it returns when the window closes.
 func Run(app engine.App, opts Options) {
-	args, err := engine.Launched(opts.LaunchFiles, opts.LaunchData)
+	args, err := engine.Launched(opts.LaunchFiles, opts.LaunchData, opts.LaunchedAtLogin)
 	if err != nil {
 		engine.FailLaunch(err)
 		return

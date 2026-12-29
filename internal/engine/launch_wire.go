@@ -12,7 +12,7 @@ import (
 const MaxLaunchPayload = 1 << 20
 
 // MarshalLaunchJSON encodes l (plus an optional Windows jump-list task) as a
-// JSON object matching {"files":[...],"links":[...],"data":"...","task":"..."}
+// JSON object matching Launch with an optional "task" field
 // without linking encoding/json.
 func MarshalLaunchJSON(l Launch, task string) []byte {
 	est := 2
@@ -33,6 +33,9 @@ func MarshalLaunchJSON(l Launch, task string) []byte {
 	}
 	if l.Token != "" {
 		est += 12 + len(l.Token)
+	}
+	if l.AtLogin {
+		est += len(`,"atLogin":true`)
 	}
 	if task != "" {
 		est += 12 + len(task)
@@ -68,6 +71,13 @@ func MarshalLaunchJSON(l Launch, task string) []byte {
 		}
 		b = append(b, `"token":`...)
 		b = appendJSONString(b, l.Token)
+		wrote = true
+	}
+	if l.AtLogin {
+		if wrote {
+			b = append(b, ',')
+		}
+		b = append(b, `"atLogin":true`...)
 		wrote = true
 	}
 	if task != "" {
@@ -111,6 +121,17 @@ func UnmarshalLaunchJSON(data []byte) (l Launch, task string, err error) {
 			l.Links, err = p.readStringSlice()
 		case strings.EqualFold(key, "token"):
 			l.Token, err = p.readString()
+		case strings.EqualFold(key, "atLogin"):
+			switch {
+			case strings.HasPrefix(string(p.b[p.i:]), "true"):
+				l.AtLogin = true
+				p.i += len("true")
+			case strings.HasPrefix(string(p.b[p.i:]), "false"):
+				l.AtLogin = false
+				p.i += len("false")
+			default:
+				return l, "", errors.New("launch json: expected a boolean for atLogin")
+			}
 		case strings.EqualFold(key, "data"):
 			if p.consumeNull() {
 				l.Data = nil

@@ -1849,6 +1849,14 @@ type Launch struct {
 	Links []string `json:"links,omitempty"`
 	Data  []byte   `json:"data,omitempty"`
 	Token string   `json:"token,omitempty"`
+	// AtLogin records the launching process's reason separately from app arguments.
+	AtLogin bool `json:"atLogin,omitempty"`
+}
+
+// LoginOnly reports a login item with nothing to open. Its activation
+// token alone is no reason to bring the running app forward.
+func (l Launch) LoginOnly() bool {
+	return l.AtLogin && len(l.Data) == 0 && len(l.Files) == 0 && len(l.Links) == 0
 }
 
 // Launched returns what this process's command line asks the app to open,
@@ -1857,8 +1865,10 @@ type Launch struct {
 // bytes from all remaining arguments (including "--" and what follows it).
 // Returning a non-nil error from parseData fails the launch without handing
 // off to a running instance.
-func Launched(parseFiles func([]string) []string, parseData func([]string) ([]byte, error)) (Launch, error) {
-	return parseLaunch(os.Args[1:], parseFiles, parseData, runtime.GOOS == "windows")
+func Launched(parseFiles func([]string) []string, parseData func([]string) ([]byte, error), atLogin bool) (Launch, error) {
+	l, err := parseLaunch(os.Args[1:], parseFiles, parseData, runtime.GOOS == "windows")
+	l.AtLogin = atLogin
+	return l, err
 }
 
 // FailLaunch reports a launch-argument parse error to stderr and exits the
