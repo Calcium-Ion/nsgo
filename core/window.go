@@ -1174,11 +1174,12 @@ func (h *HotKey) State() HotKeyState {
 // RegisterHotKey is the core's part of desktop.RegisterHotKey, which apps use: fn runs when key, in OnKey's form, is pressed whichever app has the focus, while the current owner lives. The handle it returns says whether the platform registered it.
 func (cx *Scope) RegisterHotKey(key string, fn func()) *HotKey {
 	rt := cx.rt
-	if cx.denied(serviceHotKey, key) || (rt.windows == nil && !rt.takesHotKeys) {
+	strokes := driver.NormalizeKeySequence(key)
+	if cx.denied(serviceHotKey, key) || (rt.windows == nil && !rt.takesHotKeys) || len(strokes) != 1 {
 		return &HotKey{state: NewSignal(cx, HotKeyUnsupported)}
 	}
 	rt.hotKeyID++
-	h := &hotKey{Key: driver.NormalizeKey(key), ID: rt.hotKeyID, owner: cx.current(), fn: fn,
+	h := &hotKey{Key: strokes[0], ID: rt.hotKeyID, owner: cx.current(), fn: fn,
 		state: NewSignal(cx, HotKeyPending)}
 	rt.hotKeys = append(rt.hotKeys, h)
 	rt.sendHotKeys()

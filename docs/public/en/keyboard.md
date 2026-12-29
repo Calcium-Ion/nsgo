@@ -15,6 +15,7 @@ stop := cx.OnKeySequence([]string{"ctrl+k", "ctrl+c"}, commentLine)
 ```
 
 - `mod` is Command on Apple platforms and Control elsewhere.
+- An unknown or empty modifier invalidates the shortcut. `core.NormalizeShortcut` returns `""` for `ctrl+shfit+q`. A global shortcut takes one stroke, and `desktop.RegisterHotKey` reports `HotKeyUnsupported` for a malformed stroke or a sequence.
 - A letter, digit or punctuation key is the one the keyboard layout types without modifiers. On a layout without Latin letters, such as Russian or Hebrew, a key also matches as on a US keyboard, so `mod+c` works at C's position. So do the digit keys where a layout types digits only with Shift, as French does.
 - Ordinary shortcuts use the most recently bound eligible match. With `core.KeyOptions{FocusWithin: ref}`, a shortcut only takes part while the referenced view or a descendant has focus in its own surface. It wins over ordinary shortcuts even if they were bound later. `When`, menu, visibility and modal rules still apply, and `AllSurfaces` does not extend a focus-local binding to other windows.
 - Write `+` for the plus key alone and `mod++` or `shift++` with modifiers. `Mod + +` is the same shortcut as `mod++`.

@@ -193,7 +193,7 @@ const (
 	HotKeyUnsupported = core.HotKeyUnsupported
 )
 
-// RegisterHotKey runs fn when key, in core.Scope.OnKey's form such as "alt+space", is pressed whichever app has the focus, while the current owner lives. The handle's State is Pending until the platform answers, then Registered, Taken or Unsupported, and Pending again while a change to the app's shortcuts registers them anew. Global shortcuts work on macOS, on Linux and, for an app run with nsgo.Run(App), on Windows; elsewhere, nsgo.NewView's hosts included, the handle is Unsupported. Linux uses X11 passive grabs, and its compositor's global-shortcut portal on Wayland, where the shortcut is Registered once the user accepts the binding, and Taken when the binding leaves it out.
+// RegisterHotKey runs fn when key, a single stroke in core.Scope.OnKey's form such as "alt+space", is pressed whichever app has the focus, while the current owner lives. The handle's State is Pending until the platform answers, then Registered, Taken or Unsupported, and Pending again while a change to the app's shortcuts registers them anew. A malformed stroke or a sequence is Unsupported immediately. Global shortcuts work on macOS, on Linux and, for an app run with nsgo.Run(App), on Windows; elsewhere, nsgo.NewView's hosts included, the handle is Unsupported. Linux uses X11 passive grabs, and its compositor's global-shortcut portal on Wayland, where the shortcut is Registered once the user accepts the binding, and Taken when the binding leaves it out.
 func RegisterHotKey(cx *core.Scope, key string, fn func()) *HotKey { return cx.RegisterHotKey(key, fn) }
 
 // SetDockVisible shows the app in the Dock and the app switcher, or

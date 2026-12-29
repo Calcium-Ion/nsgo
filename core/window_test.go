@@ -1185,6 +1185,24 @@ func TestHotKeysWithoutWindows(t *testing.T) {
 	}
 }
 
+func TestMalformedHotKeyDoesNotRegisterAnotherShortcut(t *testing.T) {
+	w := newWindows(t, func(cx *Scope) {
+		for _, key := range []string{"ctrl+shfit+q", "ctrl++q", "ctrl+k ctrl+c"} {
+			if got := cx.RegisterHotKey(key, nil).State(); got != HotKeyUnsupported {
+				t.Errorf("RegisterHotKey(%q) = %v, want unsupported", key, got)
+			}
+		}
+		cx.RegisterHotKey("Control + Q", nil)
+	})
+	items := w.take(0, driver.ItemHotKeys)
+	if len(items) != 1 {
+		t.Fatalf("sent %d registrations, want one", len(items))
+	}
+	if keys := items[0].Keys(); len(keys) != 1 || keys[0].Key != "ctrl+q" {
+		t.Fatalf("sent %+v, want only the explicit ctrl+q", keys)
+	}
+}
+
 // TestHotKeyRegistrationState: a shortcut's handle is pending until the platform answers its ID, follows each answer, a computation reading it included, goes pending again while a change to the set registers it anew, and ignores answers for IDs no longer registered and states out of range; where the platform has no global shortcuts it is unsupported at once.
 func TestHotKeyRegistrationState(t *testing.T) {
 	var first, second *HotKey

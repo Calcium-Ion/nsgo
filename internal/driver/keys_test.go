@@ -148,6 +148,10 @@ func TestNormalizeKeySequence(t *testing.T) {
 		{"   ", nil},
 		{"ctrl+", nil},
 		{"ctrl+k ctrl+", nil},
+		{"ctrl+shfit+q", nil},
+		{"ctrl++q", nil},
+		{"+q", nil},
+		{"ctrl+k bad+q", nil},
 		{"ctrl+k ctrl", nil},
 		{"shift ctrl+k", nil},
 	} {

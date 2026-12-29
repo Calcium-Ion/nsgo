@@ -133,7 +133,7 @@ func SplitKeyStroke(key string) (mods []string, name string) {
 // "option" is alt, "control" is ctrl, "return" is "enter", "print" and
 // "prtsc" are "printscreen", and "arrowleft", "arrowright", "arrowup" and
 // "arrowdown", as the web names the arrow keys, are "left", "right", "up"
-// and "down".
+// and "down". An unknown or empty modifier invalidates the stroke.
 func NormalizeKey(key string) string {
 	parts, name := SplitKeyStroke(strings.ToLower(key))
 	switch name {
@@ -147,6 +147,9 @@ func NormalizeKey(key string) string {
 	alias := map[string]string{"cmd": "meta", "command": "meta", "option": "alt", "control": "ctrl"}
 	var given []string
 	for _, m := range parts {
+		if !isModifierToken(m) {
+			return ""
+		}
 		if a, ok := alias[m]; ok {
 			m = a
 		}
