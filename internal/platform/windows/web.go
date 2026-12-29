@@ -203,7 +203,7 @@ func (w *window) newWeb(v *view, c *driver.WebConfig) *webView {
 	wv.inPrivate = inPrivate
 	p, err := w.newPortal()
 	if err != nil {
-		wv.unavailable()
+		wv.startFailed(err)
 		return wv
 	}
 	wv.portal = p
@@ -228,16 +228,6 @@ func (w *window) profileFolder() string {
 // composed reports whether the page is composed: it takes the pointer
 // where nothing covers it.
 func (wv *webView) composed() bool { return !wv.failed && !wv.closed && wv.portal != nil }
-
-// unavailable shows the placeholder: there is no web view.
-func (wv *webView) unavailable() {
-	wv.failed = true
-	if wv.portal != nil {
-		wv.portal.release()
-		wv.portal = nil
-	}
-	wv.w.redrawAll()
-}
 
 func (wv *webView) report(e driver.Event) {
 	if e.Kind == driver.EventWebDownloadStart || wv.v.events.Has(e.Kind) {
@@ -317,7 +307,12 @@ func (wv *webView) environmentReady(env *comObject, err error) {
 // startFailed shows the placeholder for a web view WebView2 could not make, logging why and reporting it to the app as the source's failure, so neither waits for a page that never comes.
 func (wv *webView) startFailed(err error) {
 	logging.Warnf("nsgo: the web view cannot show its page: %v", err)
-	wv.unavailable()
+	wv.failed = true
+	if wv.portal != nil {
+		wv.portal.release()
+		wv.portal = nil
+	}
+	wv.w.redrawAll()
 	wv.report(driver.Event{
 		Kind:       driver.EventError,
 		Text:       err.Error(),
@@ -326,23 +321,26 @@ func (wv *webView) startFailed(err error) {
 	})
 }
 
-// controllerReady sets the controller up and applies what waited for it.
-func (wv *webView) controllerReady(comp *comObject) {
-	wv.comp = comp
-	wv.controller = comp.query(&iidController)
-	if wv.controller == nil || wv.portal == nil {
-		wv.unavailable()
-		return
+// attachController connects the controller to its visual and installs the
+// popup handler before any page can load.
+func (wv *webView) attachController() error {
+	if wv.portal == nil {
+		return errors.New("WebView2 has no composition visual")
 	}
-	wv.controller.call(controllerGetCoreWebView2, uintptr(unsafe.Pointer(&wv.web)))
+	if hr := wv.comp.call(comQueryInterface, uintptr(unsafe.Pointer(&iidController)), uintptr(unsafe.Pointer(&wv.controller))); failed(hr) {
+		return hresultError("WebView2 could not get the controller", hr)
+	}
+	if wv.controller == nil {
+		return errors.New("WebView2 returned no controller")
+	}
+	if hr := wv.controller.call(controllerGetCoreWebView2, uintptr(unsafe.Pointer(&wv.web))); failed(hr) {
+		return hresultError("WebView2 could not get the web view", hr)
+	}
 	if wv.web == nil {
-		wv.unavailable()
-		return
+		return errors.New("WebView2 returned no web view")
 	}
-	if failed(comp.call(compPutRootVisualTarget, wv.portal.inner.ptr())) {
-		wv.controller.call(controllerClose)
-		wv.unavailable()
-		return
+	if hr := wv.comp.call(compPutRootVisualTarget, wv.portal.inner.ptr()); failed(hr) {
+		return hresultError("WebView2 could not attach the composition visual", hr)
 	}
 	if c3 := wv.controller.query(&iidController3); c3 != nil {
 		// The window's scale, not the monitor's: the window decides.
@@ -355,9 +353,18 @@ func (wv *webView) controllerReady(comp *comObject) {
 		wv.settings.call(settingsPutIsStatusBarEnabled, 0)
 		wv.userAgent = wv.settings.getString(settingsGetUserAgent)
 	}
-	if !wv.listenWindowRequests() {
-		wv.controller.call(controllerClose)
-		wv.unavailable()
+	return wv.listenWindowRequests()
+}
+
+// controllerReady sets the controller up and applies what waited for it.
+func (wv *webView) controllerReady(comp *comObject) {
+	wv.comp = comp
+	if err := wv.attachController(); err != nil {
+		if wv.controller != nil {
+			wv.controller.call(controllerClose)
+		}
+		releaseAll(&wv.settings, &wv.web, &wv.controller, &wv.comp)
+		wv.startFailed(err)
 		return
 	}
 	wv.addScript(webBridge, func(string) bool { return true })
