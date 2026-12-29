@@ -1814,7 +1814,10 @@ func (wv *webView) place() {
 	if wv.controller == nil {
 		return
 	}
-	shown := wv.at != nil
+	// Hiding the window need not draw another frame. WebView2's input
+	// window can still intercept clicks at the last placement until the
+	// controller itself is hidden.
+	shown := wv.at != nil && wv.w.frameVisible
 	var b rect
 	if shown {
 		b = wv.at.bounds()
@@ -1836,7 +1839,7 @@ func (wv *webView) place() {
 			wv.controller.call(controllerPutIsVisible, 0)
 		}
 	}
-	if !shown {
+	if wv.at == nil {
 		wv.fitUndrawn()
 		if wv.focused {
 			// A hidden page keeps no keyboard focus.

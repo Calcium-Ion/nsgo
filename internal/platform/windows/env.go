@@ -697,7 +697,14 @@ func (w *window) reportFrameWindow() {
 	}
 	foreground, _, _ := getForegroundWindow.Call()
 	window := w.kind != driver.SurfaceTrayIcon
-	w.engine.SetFrameWindow(window && w.windowLifecycle() != driver.LifecycleBackground, window && (foreground == w.owner() || w.opensForeground()))
+	visible := window && w.windowLifecycle() != driver.LifecycleBackground
+	w.engine.SetFrameWindow(visible, window && (foreground == w.owner() || w.opensForeground()))
+	if visible != w.frameVisible {
+		w.frameVisible = visible
+		if ops := webViews.Load(); ops != nil {
+			ops.visibility(w)
+		}
+	}
 }
 
 // opensForeground reports whether the window waits for its first batch to show and become the foreground window (presentFirst), as it does in the active app.

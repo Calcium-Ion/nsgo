@@ -649,6 +649,7 @@ type window struct {
 	// The engine goroutine sets frameWanted when the app needs a display
 	// frame. A clock already at fullRate serves it without a window message.
 	frameWanted, fullRate atomic.Bool
+	frameVisible          bool // the window itself is neither hidden nor minimized
 	chrome                chrome
 	webs                  map[*webView]bool
 	cookies               map[string]*cookieView // hidden web views for cookie requests by DataStore name, nil for none

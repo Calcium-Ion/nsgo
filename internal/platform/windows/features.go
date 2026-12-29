@@ -52,6 +52,7 @@ type webViewOps struct {
 	closeView      func(*view)
 	closeWindow    func(*window)
 	moved          func(*window)
+	visibility     func(*window)
 	hitAt          func(*window, int32, int32) bool
 	cursor         func(*window, int32, int32) bool
 	rawButton      func(*window, int, bool, int32, int32, uint32) bool
@@ -303,6 +304,11 @@ func (*window) EnableWebView() {
 		moved: func(w *window) {
 			for wv := range w.webs {
 				wv.moved()
+			}
+		},
+		visibility: func(w *window) {
+			for wv := range w.webs {
+				wv.place()
 			}
 		},
 		hitAt: func(w *window, x, y int32) bool {
