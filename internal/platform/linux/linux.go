@@ -2651,6 +2651,7 @@ func (w *window) apply(b *driver.MountBatch) {
 		case driver.ItemVideo:
 			if vh := videos.Load(); vh != nil {
 				vh.configure(w, v, it.Video())
+				inputRegionDirty = true
 			}
 		case driver.ItemVideoSeek:
 			if vh := videos.Load(); vh != nil {
